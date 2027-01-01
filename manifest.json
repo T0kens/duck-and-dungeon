@@ -1,12 +1,12 @@
 {
   "name": "Duck&Dungeon",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "manifest_version": 1,
-  "background_url": "https://t0kens.github.io/duck-and-dungeon/index.html?v=0.2.3",
+  "background_url": "https://t0kens.github.io/duck-and-dungeon/index.html?v=0.2.4",
   "action": {
     "title": "Duck&Dungeon",
     "icon": "https://t0kens.github.io/duck-and-dungeon/icons/duck-and-dungeon.svg?v=2",
-    "popover": "https://t0kens.github.io/duck-and-dungeon/initiative.html?v=0.2.3",
+    "popover": "https://t0kens.github.io/duck-and-dungeon/initiative.html?v=0.2.4",
     "width": 340,
     "height": 150
   }
