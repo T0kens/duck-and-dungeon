@@ -138,8 +138,10 @@ function renderConditions(value: unknown) {
 let lastCardHeight = 0;
 let lastCardWidth = 0;
 let lastSentCollapsed: boolean | null = null;
+let expanding = false;
+let expandFallbackTimer = 0;
 function reportCardSize(force = false) {
-  if (document.documentElement.classList.contains("controls-only")) return;
+  if (document.documentElement.classList.contains("controls-only") || expanding) return;
   const hidden = root.classList.contains("is-hidden");
   const target = collapsed ? collapseButton : root;
   const rect = target.getBoundingClientRect();
@@ -382,12 +384,42 @@ if (collapsed) {
   collapseButton.title = "Expand turn card";
   collapseButton.setAttribute("aria-expanded", "false");
 }
+function finishExpand() {
+  window.clearTimeout(expandFallbackTimer);
+  expandFallbackTimer = 0;
+  if (!expanding) return;
+  expanding = false;
+  collapsed = false;
+  root.classList.add("is-expanding");
+  root.classList.remove("is-collapsed");
+  collapseButton.textContent = "⌃ TURN";
+  collapseButton.title = "Collapse turn card";
+  collapseButton.setAttribute("aria-expanded", "true");
+  scheduleConditionLayout();
+  requestAnimationFrame(() => {
+    reportCardSize(true);
+    requestAnimationFrame(() => root.classList.remove("is-expanding"));
+  });
+}
+
 collapseButton.addEventListener("click", () => {
-  collapsed = !collapsed;
-  root.classList.toggle("is-collapsed", collapsed);
-  collapseButton.textContent = collapsed ? "⌄ TURN" : "⌃ TURN";
-  collapseButton.title = collapsed ? "Expand turn card" : "Collapse turn card";
-  collapseButton.setAttribute("aria-expanded", String(!collapsed));
+  if (collapsed) {
+    if (expanding) return;
+    expanding = true;
+    void OBR.broadcast.sendMessage(OVERLAY_CHANNEL, { type: "EXPAND" }, { destination: "LOCAL" });
+    window.clearTimeout(expandFallbackTimer);
+    expandFallbackTimer = window.setTimeout(finishExpand, 250);
+    return;
+  }
+  window.clearTimeout(expandFallbackTimer);
+  expandFallbackTimer = 0;
+  expanding = false;
+  collapsed = true;
+  root.classList.add("is-collapsed");
+  root.classList.remove("is-expanding");
+  collapseButton.textContent = "⌄ TURN";
+  collapseButton.title = "Expand turn card";
+  collapseButton.setAttribute("aria-expanded", "false");
   reportCollapsed();
 });
 
@@ -418,6 +450,8 @@ OBR.onReady(async () => {
       currentTokenId = null;
       clearCombatStats();
       root.classList.add("is-hidden");
+    } else if (message.type === "EXPANDED") {
+      finishExpand();
     } else if (message.type === "SHOW" && message.turn && enabled) showTurn(message.turn);
   });
   OBR.scene.items.onChange(items => {

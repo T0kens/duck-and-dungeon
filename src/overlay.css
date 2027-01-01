@@ -305,6 +305,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.turn-body,
+.turn-conditions {
+  transition: opacity 130ms ease, transform 130ms ease;
+}
+
+.turn-overlay.is-expanding .turn-body,
+.turn-overlay.is-expanding .turn-conditions {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
 /* Collapsed state: keep only the centered TURN button in the exact same position. */
 .turn-overlay.is-collapsed {
   width: auto;

@@ -9,6 +9,7 @@ let cardReady = false;
 let registered = false;
 let work = Promise.resolve();
 let lastHeight = 0;
+let lastExpandedHeight = 160;
 let lastWidth = 0;
 let removedOldToggle = false;
 let lastViewportWidth = 0;
@@ -43,12 +44,28 @@ function register() {
       if (pendingTurn) send("SHOW", { turn: pendingTurn });
     } else if (message.type === "COLLAPSED") {
       cardCollapsed = message.collapsed === true;
+    } else if (message.type === "EXPAND") {
+      cardCollapsed = false;
+      const width = getExpandedWidth(lastViewportWidth || 560);
+      const height = lastExpandedHeight || 160;
+      lastWidth = width;
+      lastHeight = height;
+      void enqueue(async () => {
+        if (!cardOpen || cardCollapsed) return;
+        await Promise.all([
+          OBR.popover.setWidth(CARD_ID, width),
+          OBR.popover.setHeight(CARD_ID, height)
+        ]);
+        send("EXPANDED");
+      });
     } else if (message.type === "SIZE") {
       const nextCollapsed = message.collapsed === true;
+      if (!nextCollapsed && cardCollapsed) return;
       cardCollapsed = nextCollapsed;
       const height = nextCollapsed
         ? Math.max(28, Math.min(44, Math.ceil(message.height ?? 32)))
         : Math.max(38, Math.min(330, Math.ceil(message.height ?? 0)));
+      if (!nextCollapsed && Number.isFinite(height)) lastExpandedHeight = height;
       const width = nextCollapsed
         ? Math.max(82, Math.min(130, Math.ceil(message.width ?? 94)))
         : getExpandedWidth(lastViewportWidth || 560);
@@ -68,7 +85,7 @@ function register() {
 
 async function openAtWidth(width: number) {
   const url = new URL("overlay.html", window.location.href);
-  url.searchParams.set("v", "0.1.0-card3");
+  url.searchParams.set("v", "0.1.0-card4");
   if (cardCollapsed) url.searchParams.set("collapsed", "1");
   const initialWidth = cardCollapsed ? 96 : getExpandedWidth(width);
   const initialHeight = cardCollapsed ? 32 : (lastHeight || 160);
@@ -140,6 +157,7 @@ export async function closeTurnOverlay() {
     if (pendingTurn) return;
     cardReady = false;
     lastHeight = 0;
+    lastExpandedHeight = 160;
     lastWidth = 0;
     cardCollapsed = false;
     if (resizeTimer) window.clearInterval(resizeTimer);
