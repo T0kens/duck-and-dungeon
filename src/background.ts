@@ -4,8 +4,9 @@ import {registerContextMenu} from "./context-menu";
 import {clearTurnIfTokenWasDeleted} from "./turn-state";
 import {syncActiveTurnMarker} from "./active-turn-marker";
 import {openTurnOverlay,closeTurnOverlay,disposeTurnOverlay} from "./turn-overlay";
-import {syncPlayerHpBars,resetHpBarRendererCache} from "./hp-bar-renderer";
-import {syncConditionBadges,resetConditionBadgeCache} from "./condition-badge-renderer";
+import {syncPlayerHpBars} from "./hp-bar-renderer";
+import {syncConditionBadges} from "./condition-badge-renderer";
+import {resetSceneCache} from "./scene-cache";
 import {migrateGmLocalCombatStatsToShared,syncCombatStatCopies} from "./combat-runtime";
 import {needsCombatStatsSync} from "./combat-stats";
 import {SceneStore} from "./scene-store";
@@ -116,8 +117,7 @@ async function sceneReady(ready:boolean){
  if(!ready){
   sceneStore.end();
   activeTurn=null;
-  resetHpBarRendererCache();
-  resetConditionBadgeCache();
+  resetSceneCache();
   void syncActiveTurnMarker(null,null);
   void disposeTurnOverlay();
   return;

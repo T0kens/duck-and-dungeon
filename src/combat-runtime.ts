@@ -79,16 +79,6 @@ export async function getPlayerHpBarSetting(): Promise<boolean | null> {
   return typeof value === "boolean" ? value : null;
 }
 
-export async function getPlayerHpNumbersSetting(): Promise<boolean> {
-  const metadata = await OBR.scene.getMetadata();
-  return metadata[PLAYER_HP_NUMBERS_VISIBILITY_KEY] !== false;
-}
-
-export async function setPlayerHpNumbersSetting(show: boolean): Promise<void> {
-  if (await OBR.player.getRole() !== "GM") throw new Error("Only the GM can change HP numbers visibility.");
-  await OBR.scene.setMetadata({ [PLAYER_HP_NUMBERS_VISIBILITY_KEY]: show });
-}
-
 export async function getPlayerCombatStatsEditSetting(): Promise<boolean> {
   const metadata = await OBR.scene.getMetadata();
   const value = metadata[PLAYER_COMBAT_STATS_EDIT_KEY];
