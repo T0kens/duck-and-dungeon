@@ -56,7 +56,7 @@ function register() {
           OBR.popover.setWidth(CARD_ID, width),
           OBR.popover.setHeight(CARD_ID, height)
         ]);
-        send("EXPANDED");
+        send("EXPANDED", { width });
       });
     } else if (message.type === "SIZE") {
       const nextCollapsed = message.collapsed === true;
@@ -85,7 +85,7 @@ function register() {
 
 async function openAtWidth(width: number) {
   const url = new URL("overlay.html", window.location.href);
-  url.searchParams.set("v", "0.1.0-card4");
+  url.searchParams.set("v", "0.1.0-card5");
   if (cardCollapsed) url.searchParams.set("collapsed", "1");
   const initialWidth = cardCollapsed ? 96 : getExpandedWidth(width);
   const initialHeight = cardCollapsed ? 32 : (lastHeight || 160);

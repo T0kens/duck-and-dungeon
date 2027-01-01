@@ -140,6 +140,8 @@ let lastCardWidth = 0;
 let lastSentCollapsed: boolean | null = null;
 let expanding = false;
 let expandFallbackTimer = 0;
+let expandWaitFrame = 0;
+let expandTargetWidth = 0;
 function reportCardSize(force = false) {
   if (document.documentElement.classList.contains("controls-only") || expanding) return;
   const hidden = root.classList.contains("is-hidden");
@@ -384,9 +386,11 @@ if (collapsed) {
   collapseButton.title = "Expand turn card";
   collapseButton.setAttribute("aria-expanded", "false");
 }
-function finishExpand() {
+function revealExpandedCard() {
   window.clearTimeout(expandFallbackTimer);
   expandFallbackTimer = 0;
+  if (expandWaitFrame) window.cancelAnimationFrame(expandWaitFrame);
+  expandWaitFrame = 0;
   if (!expanding) return;
   expanding = false;
   collapsed = false;
@@ -402,17 +406,39 @@ function finishExpand() {
   });
 }
 
+function finishExpand(targetWidth?: number) {
+  if (!expanding) return;
+  if (typeof targetWidth === "number" && Number.isFinite(targetWidth)) {
+    expandTargetWidth = targetWidth;
+  }
+  const minReadyWidth = expandTargetWidth > 0 ? expandTargetWidth - 16 : 200;
+  const checkViewport = () => {
+    if (!expanding) return;
+    // Wait until the mobile browser actually finishes widening the iframe before showing content.
+    if (window.innerWidth >= minReadyWidth) {
+      revealExpandedCard();
+      return;
+    }
+    expandWaitFrame = window.requestAnimationFrame(checkViewport);
+  };
+  if (expandWaitFrame) window.cancelAnimationFrame(expandWaitFrame);
+  checkViewport();
+}
+
 collapseButton.addEventListener("click", () => {
   if (collapsed) {
     if (expanding) return;
     expanding = true;
+    expandTargetWidth = 0;
     void OBR.broadcast.sendMessage(OVERLAY_CHANNEL, { type: "EXPAND" }, { destination: "LOCAL" });
     window.clearTimeout(expandFallbackTimer);
-    expandFallbackTimer = window.setTimeout(finishExpand, 250);
+    expandFallbackTimer = window.setTimeout(revealExpandedCard, 350);
     return;
   }
   window.clearTimeout(expandFallbackTimer);
   expandFallbackTimer = 0;
+  if (expandWaitFrame) window.cancelAnimationFrame(expandWaitFrame);
+  expandWaitFrame = 0;
   expanding = false;
   collapsed = true;
   root.classList.add("is-collapsed");
@@ -443,7 +469,7 @@ OBR.onReady(async () => {
     }
   });
   OBR.broadcast.onMessage(OVERLAY_CHANNEL, event => {
-    const message = event.data as { type?: string; turn?: { tokenId: string; name: string; imageUrl?: string } };
+    const message = event.data as { type?: string; width?: number; turn?: { tokenId: string; name: string; imageUrl?: string } };
     if (message.type === "HIDE") {
       refreshVersion++;
       statsRefreshVersion++;
@@ -451,7 +477,7 @@ OBR.onReady(async () => {
       clearCombatStats();
       root.classList.add("is-hidden");
     } else if (message.type === "EXPANDED") {
-      finishExpand();
+      finishExpand(message.width);
     } else if (message.type === "SHOW" && message.turn && enabled) showTurn(message.turn);
   });
   OBR.scene.items.onChange(items => {
