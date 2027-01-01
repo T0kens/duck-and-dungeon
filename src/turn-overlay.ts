@@ -9,12 +9,17 @@ let cardReady = false;
 let registered = false;
 let work = Promise.resolve();
 let lastHeight = 0;
+let lastWidth = 0;
 let removedOldToggle = false;
 let lastViewportWidth = 0;
 let observedViewportWidth = 0;
 let resizeTimer = 0;
 let resizeCheckPending = false;
 let cardCollapsed = false;
+
+function getExpandedWidth(viewportWidth: number) {
+  return Math.min(540, Math.max(1, viewportWidth - 20));
+}
 
 function send(type: string, extra: Record<string, unknown> = {}) {
   void OBR.broadcast.sendMessage(CHANNEL, { type, ...extra }, { destination: "LOCAL" })
@@ -32,19 +37,30 @@ function register() {
   if (registered) return;
   registered = true;
   OBR.broadcast.onMessage(CHANNEL, event => {
-    const message = event.data as { type?: string; height?: number };
+    const message = event.data as { type?: string; height?: number; width?: number; collapsed?: boolean };
     if (message.type === "READY") {
       cardReady = true;
       if (pendingTurn) send("SHOW", { turn: pendingTurn });
     } else if (message.type === "COLLAPSED") {
-      cardCollapsed = (message as { collapsed?: boolean }).collapsed === true;
+      cardCollapsed = message.collapsed === true;
     } else if (message.type === "SIZE") {
-      cardCollapsed = (message as { collapsed?: boolean }).collapsed === true;
-      const height = Math.max(38, Math.min(330, Math.ceil(message.height ?? 0)));
-      if (!Number.isFinite(height) || height === lastHeight) return;
+      const nextCollapsed = message.collapsed === true;
+      cardCollapsed = nextCollapsed;
+      const height = nextCollapsed
+        ? Math.max(28, Math.min(44, Math.ceil(message.height ?? 32)))
+        : Math.max(38, Math.min(330, Math.ceil(message.height ?? 0)));
+      const width = nextCollapsed
+        ? Math.max(82, Math.min(130, Math.ceil(message.width ?? 94)))
+        : getExpandedWidth(lastViewportWidth || 560);
+      if (!Number.isFinite(height) || (height === lastHeight && width === lastWidth)) return;
       lastHeight = height;
+      lastWidth = width;
       void enqueue(async () => {
-        if (cardOpen && lastHeight === height) await OBR.popover.setHeight(CARD_ID, height);
+        if (!cardOpen || lastHeight !== height || lastWidth !== width) return;
+        await Promise.all([
+          OBR.popover.setWidth(CARD_ID, width),
+          OBR.popover.setHeight(CARD_ID, height)
+        ]);
       });
     }
   });
@@ -52,11 +68,15 @@ function register() {
 
 async function openAtWidth(width: number) {
   const url = new URL("overlay.html", window.location.href);
-  url.searchParams.set("v", "0.1.0-card2");
+  url.searchParams.set("v", "0.1.0-card3");
   if (cardCollapsed) url.searchParams.set("collapsed", "1");
+  const initialWidth = cardCollapsed ? 96 : getExpandedWidth(width);
+  const initialHeight = cardCollapsed ? 32 : (lastHeight || 160);
+  lastWidth = initialWidth;
+  lastHeight = initialHeight;
   await OBR.popover.open({
     id: CARD_ID, url: url.toString(),
-    width: Math.min(540, Math.max(1, width - 20)), height: cardCollapsed ? 38 : (lastHeight || 160),
+    width: initialWidth, height: initialHeight,
     anchorReference: "POSITION", anchorPosition: { left: Math.round(width / 2), top: 60 },
     anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
     transformOrigin: { horizontal: "CENTER", vertical: "TOP" },
@@ -120,6 +140,7 @@ export async function closeTurnOverlay() {
     if (pendingTurn) return;
     cardReady = false;
     lastHeight = 0;
+    lastWidth = 0;
     cardCollapsed = false;
     if (resizeTimer) window.clearInterval(resizeTimer);
     resizeTimer = 0;

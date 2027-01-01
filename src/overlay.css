@@ -412,16 +412,21 @@ body {
 
 @media (pointer: coarse) {
   #collapse-turn {
-    height: 34px;
-    min-width: 112px;
-    font-size: 13px;
+    width: 82px;
+    min-width: 0;
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
   }
   #end-turn {
-    min-height: 34px;
-    padding: 6px 12px;
-    font-size: 12px;
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+  .turn-overlay.is-collapsed {
+    padding-top: 2px;
   }
   .turn-overlay.is-collapsed .turn-topbar {
-    min-height: 34px;
+    min-height: 26px;
   }
 }

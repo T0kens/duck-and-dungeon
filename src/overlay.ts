@@ -133,15 +133,26 @@ function renderConditions(value: unknown) {
   if (currentConditions.length) scheduleConditionLayout();
 }
 
-// Match the host popover to the visible card, including after content changes.
+// Match the host popover tightly to the visible card (including width when collapsed so
+// invisible transparent areas never block map/toolbar taps on mobile).
 let lastCardHeight = 0;
-new ResizeObserver(() => {
+let lastCardWidth = 0;
+let lastSentCollapsed: boolean | null = null;
+function reportCardSize(force = false) {
   if (document.documentElement.classList.contains("controls-only")) return;
-  const height = root.classList.contains("is-hidden") ? 1 : Math.ceil(root.getBoundingClientRect().height);
-  if (height === lastCardHeight || height < 1) return;
+  const hidden = root.classList.contains("is-hidden");
+  const target = collapsed ? collapseButton : root;
+  const rect = target.getBoundingClientRect();
+  const height = hidden ? 1 : Math.ceil(collapsed ? rect.height + 6 : rect.height);
+  const width = hidden ? 1 : Math.ceil(rect.width + (collapsed ? 8 : 0));
+  if (height < 1) return;
+  if (!force && height === lastCardHeight && width === lastCardWidth && collapsed === lastSentCollapsed) return;
   lastCardHeight = height;
-  void OBR.broadcast.sendMessage(OVERLAY_CHANNEL, { type: "SIZE", height, collapsed }, { destination: "LOCAL" });
-}).observe(root);
+  lastCardWidth = width;
+  lastSentCollapsed = collapsed;
+  void OBR.broadcast.sendMessage(OVERLAY_CHANNEL, { type: "SIZE", height, width, collapsed }, { destination: "LOCAL" });
+}
+new ResizeObserver(() => reportCardSize()).observe(root);
 
 let lastConditionWidth = 0;
 new ResizeObserver(() => {
@@ -363,6 +374,7 @@ const collapseButton = document.querySelector<HTMLButtonElement>("#collapse-turn
 let collapsed = new URLSearchParams(location.search).has("collapsed");
 function reportCollapsed() {
   void OBR.broadcast.sendMessage(OVERLAY_CHANNEL, { type: "COLLAPSED", collapsed }, { destination: "LOCAL" });
+  requestAnimationFrame(() => reportCardSize(true));
 }
 if (collapsed) {
   root.classList.add("is-collapsed");
