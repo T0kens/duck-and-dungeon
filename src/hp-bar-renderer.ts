@@ -1,6 +1,6 @@
 import {
   statBadgeWidth,
-  hpLabelUnit,
+  tokenStatUnit,
   hpLabelWidth,
   imageTokenUnrotatedCenter,
   TOKEN_HP_LABEL_HEIGHT_RATIO,
@@ -362,7 +362,7 @@ async function renderHpBars(sceneItemsSnapshot?: Item[]): Promise<void> {
 
     // Keep the HP bar strictly inside the token's bottom rim so Owlbear's
     // Edit Text label (which renders below the token) never overlaps it.
-    const unit = hpLabelUnit(sceneDpi, token.scale.x, token.scale.y);
+    const unit = tokenStatUnit(tokenWidth, tokenHeight);
     const barWidth = hpLabelWidth(unit, tokenWidth);
     const barHeight = unit * TOKEN_HP_LABEL_HEIGHT_RATIO;
     const hpBottomInset = Math.min(unit * TOKEN_HP_BOTTOM_INSET_RATIO, tokenHeight * 0.03);
