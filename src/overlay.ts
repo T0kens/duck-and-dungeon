@@ -139,11 +139,13 @@ let lastCardHeight = 0;
 let lastCardWidth = 0;
 let lastSentCollapsed: boolean | null = null;
 let expanding = false;
+let collapsing = false;
+let collapseTimer = 0;
 let expandFallbackTimer = 0;
 let expandWaitFrame = 0;
 let expandTargetWidth = 0;
 function reportCardSize(force = false) {
-  if (document.documentElement.classList.contains("controls-only") || expanding) return;
+  if (document.documentElement.classList.contains("controls-only") || expanding || collapsing) return;
   const hidden = root.classList.contains("is-hidden");
   const target = collapsed ? collapseButton : root;
   const rect = target.getBoundingClientRect();
@@ -425,6 +427,20 @@ function finishExpand(targetWidth?: number) {
   checkViewport();
 }
 
+function finishCollapse() {
+  window.clearTimeout(collapseTimer);
+  collapseTimer = 0;
+  if (!collapsing) return;
+  collapsing = false;
+  collapsed = true;
+  root.classList.remove("is-collapsing");
+  root.classList.add("is-collapsed");
+  collapseButton.textContent = "⌄ TURN";
+  collapseButton.title = "Expand turn card";
+  collapseButton.setAttribute("aria-expanded", "false");
+  reportCollapsed();
+}
+
 collapseButton.addEventListener("click", () => {
   if (collapsed) {
     if (expanding) return;
@@ -435,18 +451,20 @@ collapseButton.addEventListener("click", () => {
     expandFallbackTimer = window.setTimeout(revealExpandedCard, 350);
     return;
   }
+  if (collapsing) return;
   window.clearTimeout(expandFallbackTimer);
   expandFallbackTimer = 0;
   if (expandWaitFrame) window.cancelAnimationFrame(expandWaitFrame);
   expandWaitFrame = 0;
   expanding = false;
-  collapsed = true;
-  root.classList.add("is-collapsed");
-  root.classList.remove("is-expanding");
+  collapsing = true;
   collapseButton.textContent = "⌄ TURN";
   collapseButton.title = "Expand turn card";
   collapseButton.setAttribute("aria-expanded", "false");
-  reportCollapsed();
+  root.classList.remove("is-expanding");
+  root.classList.add("is-collapsing");
+  window.clearTimeout(collapseTimer);
+  collapseTimer = window.setTimeout(finishCollapse, 115);
 });
 
 

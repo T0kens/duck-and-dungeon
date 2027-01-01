@@ -306,12 +306,29 @@ body {
 }
 
 .turn-body,
-.turn-conditions {
-  transition: opacity 130ms ease, transform 130ms ease;
+.turn-conditions,
+.turn-context,
+#end-turn {
+  transition: opacity 110ms ease, transform 110ms ease;
 }
 
 .turn-overlay.is-expanding .turn-body,
 .turn-overlay.is-expanding .turn-conditions {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.turn-overlay.is-collapsing {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transition: background 110ms ease, border-color 110ms ease, box-shadow 110ms ease;
+}
+
+.turn-overlay.is-collapsing .turn-body,
+.turn-overlay.is-collapsing .turn-conditions,
+.turn-overlay.is-collapsing .turn-context,
+.turn-overlay.is-collapsing #end-turn {
   opacity: 0;
   transform: translateY(-4px);
 }
