@@ -46,10 +46,27 @@ export async function registerContextMenu(): Promise<void> {
   console.info("Registering Duck&Dungeon context menus");
   await createContextMenu({
     id: `${CONTEXT_MENU_ID}/add-initiative`,
-    icons: [{ icon: assetUrl("icons/your-turn.svg"), label: "Add to Initiative", filter: {
-      min: 1, permissions: ["UPDATE"],
-      some: [{ key: "layer", value: "CHARACTER" }]
-    } }],
+    icons: [
+      {
+        icon: assetUrl("icons/your-turn.svg"),
+        label: "Add to Initiative",
+        filter: {
+          min: 1, max: 1, permissions: ["UPDATE"],
+          every: [
+            { key: "layer", value: "CHARACTER" },
+            { key: ["metadata", INITIATIVE_MEMBER_KEY], value: true, operator: "!=" }
+          ]
+        }
+      },
+      {
+        icon: assetUrl("icons/your-turn.svg"),
+        label: "Add to Initiative",
+        filter: {
+          min: 2, permissions: ["UPDATE"],
+          some: [{ key: "layer", value: "CHARACTER" }]
+        }
+      }
+    ],
     async onClick(context) {
       try { await addManyToInitiative(context.items); }
       catch (error) { console.warn(error); await OBR.notification.show("Could not add initiative", "ERROR"); }

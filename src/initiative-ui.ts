@@ -1,7 +1,7 @@
 import OBR, { isImage } from "@owlbear-rodeo/sdk";
 import type { Item } from "@owlbear-rodeo/sdk";
 import { INITIATIVE_KEY, readInitiative, setRound, removeCombatant, moveCombatant, sortInitiative } from "./initiative-model";
-import { readInitiativeState, saveInitiative, setInitiativeValue, advanceInitiative, focusInitiativeItem, reorderInitiative, previousInitiative, setInitiativeTurn, setTurnCardEnabled, endCombat } from "./initiative-service";
+import { INITIATIVE_SYNC_CHANNEL, readInitiativeState, saveInitiative, setInitiativeValue, advanceInitiative, focusInitiativeItem, reorderInitiative, previousInitiative, setInitiativeTurn, setTurnCardEnabled, endCombat } from "./initiative-service";
 import { TURN_METADATA_KEY, isActiveTurn, isTurnCardEnabled } from "./constants";
 import { getTokenDisplayName } from "./token-name";
 import "./initiative.css";
@@ -372,6 +372,9 @@ OBR.onReady(async () => {
     metadata(m);
   };
   await refreshScene();
+  OBR.broadcast.onMessage(INITIATIVE_SYNC_CHANNEL, () => {
+    void refreshScene().catch(console.warn);
+  });
   OBR.scene.onReadyChange(ready => {
     if (ready) void refreshScene().catch(console.warn);
   });

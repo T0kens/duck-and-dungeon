@@ -18,10 +18,18 @@ export async function saveInitiative(state: InitiativeState) {
   await requireGM();
   await saveSharedInitiative(state);
 }
+export const INITIATIVE_SYNC_CHANNEL = "duck-and-dungeon/initiative-sync";
+
+function broadcastInitiativeSync() {
+  void OBR.broadcast.sendMessage(INITIATIVE_SYNC_CHANNEL, { type: "REFRESH", at: Date.now() }, { destination: "ALL" })
+    .catch(() => undefined);
+}
+
 export async function saveSharedInitiative(state: InitiativeState) {
   const latest = await readInitiativeState();
   if (state.revision !== latest.revision + 1) throw new Error("Initiative changed. Please try again.");
   await OBR.scene.setMetadata({ [INITIATIVE_KEY]: state });
+  broadcastInitiativeSync();
 }
 export async function setInitiativeValue(id: string, value: number) {
   if (!Number.isFinite(value)) return;
@@ -39,6 +47,7 @@ export async function reorderInitiative(id: string, targetId: string) {
   const latest = await readInitiativeState();
   if (latest.revision !== state.revision) throw new Error("Initiative changed. Please try again.");
   await OBR.scene.setMetadata({ [INITIATIVE_KEY]: next });
+  broadcastInitiativeSync();
 }
 export async function addToInitiative(item: Item) {
   await addManyToInitiative([item]);
@@ -211,6 +220,7 @@ export async function endCombat(clearList = false) {
     await syncInitiativeFlags();
   }
   await OBR.scene.setMetadata({ [TURN_METADATA_KEY]: null });
+  broadcastInitiativeSync();
 }
 export async function confirmInitiativeRemoval(ids: string[]) {
   await requireGM();
