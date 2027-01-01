@@ -372,7 +372,17 @@ OBR.onReady(async () => {
     metadata(m);
   };
   await refreshScene();
-  OBR.broadcast.onMessage(INITIATIVE_SYNC_CHANNEL, () => {
+  OBR.broadcast.onMessage(INITIATIVE_SYNC_CHANNEL, event => {
+    const data = event.data as { state?: unknown } | undefined;
+    if (data?.state) {
+      state = readInitiative(data.state);
+      if (editing && editingId && !state.order.includes(editingId)) {
+        editing = false;
+        editingId = null;
+      }
+      if (dragged || editing) deferredRender = true;
+      else render();
+    }
     void refreshScene().catch(console.warn);
   });
   OBR.scene.onReadyChange(ready => {
