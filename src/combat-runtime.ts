@@ -41,6 +41,38 @@ export async function getCombatStatsScope(tokenId: string): Promise<CombatStatsS
   return { roomId: OBR.room.id, sceneId, tokenId };
 }
 
+export async function getTokenHpBarSetting(tokenId: string): Promise<boolean> {
+  const [token] = await OBR.scene.items.getItems([tokenId]);
+  const value = token?.metadata?.[PLAYER_HP_BAR_VISIBILITY_KEY];
+  return typeof value === "boolean" ? value : true;
+}
+
+export async function getTokenHpNumbersSetting(tokenId: string): Promise<boolean> {
+  const [token] = await OBR.scene.items.getItems([tokenId]);
+  const value = token?.metadata?.[PLAYER_HP_NUMBERS_VISIBILITY_KEY];
+  return typeof value === "boolean" ? value : true;
+}
+
+export async function setTokenHpBarSetting(tokenId: string, show: boolean): Promise<void> {
+  if (await OBR.player.getRole() !== "GM") throw new Error("Only the GM can change HP visibility.");
+  await OBR.scene.items.updateItems([tokenId], drafts => {
+    for (const draft of drafts) {
+      draft.metadata ??= {};
+      draft.metadata[PLAYER_HP_BAR_VISIBILITY_KEY] = show;
+    }
+  });
+}
+
+export async function setTokenHpNumbersSetting(tokenId: string, show: boolean): Promise<void> {
+  if (await OBR.player.getRole() !== "GM") throw new Error("Only the GM can change HP numbers visibility.");
+  await OBR.scene.items.updateItems([tokenId], drafts => {
+    for (const draft of drafts) {
+      draft.metadata ??= {};
+      draft.metadata[PLAYER_HP_NUMBERS_VISIBILITY_KEY] = show;
+    }
+  });
+}
+
 export async function getPlayerHpBarSetting(): Promise<boolean | null> {
   const metadata = await OBR.scene.getMetadata();
   const value = metadata[PLAYER_HP_BAR_VISIBILITY_KEY];

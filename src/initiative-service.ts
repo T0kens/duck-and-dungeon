@@ -1,6 +1,6 @@
 import OBR from "@owlbear-rodeo/sdk";
 import type { Item } from "@owlbear-rodeo/sdk";
-import { INITIATIVE_KEY, INITIATIVE_MEMBER_KEY, INITIATIVE_MEMBER_ID_KEY, addInitiativeCopies, readInitiative, addCombatant, moveCombatant, nextCombatant, resetCombat, type InitiativeState } from "./initiative-model";
+import { INITIATIVE_KEY, INITIATIVE_MEMBER_KEY, INITIATIVE_MEMBER_ID_KEY, addInitiativeCopies, readInitiative, addCombatant, setValue, moveCombatant, nextCombatant, resetCombat, type InitiativeState } from "./initiative-model";
 import { activateTurn, readActiveTurn } from "./turn-state";
 import { TURN_CARD_ENABLED_KEY, TURN_METADATA_KEY, ITEM_ACTIVE_KEY } from "./constants";
 
@@ -16,9 +16,19 @@ export async function readInitiativeState() {
 }
 export async function saveInitiative(state: InitiativeState) {
   await requireGM();
+  await saveSharedInitiative(state);
+}
+export async function saveSharedInitiative(state: InitiativeState) {
   const latest = await readInitiativeState();
   if (state.revision !== latest.revision + 1) throw new Error("Initiative changed. Please try again.");
   await OBR.scene.setMetadata({ [INITIATIVE_KEY]: state });
+}
+export async function setInitiativeValue(id: string, value: number) {
+  if (!Number.isFinite(value)) return;
+  const state = await readInitiativeState();
+  if (!state.order.includes(id) || state.values[id] === value) return;
+  const next = setValue(state, id, value);
+  if (next !== state) await saveSharedInitiative(next);
 }
 // Reordering is shared and available to every participant.
 export async function reorderInitiative(id: string, targetId: string) {
@@ -31,10 +41,7 @@ export async function reorderInitiative(id: string, targetId: string) {
   await OBR.scene.setMetadata({ [INITIATIVE_KEY]: next });
 }
 export async function addToInitiative(item: Item) {
-  await requireGM();
-  const state = await readInitiativeState();
-  if (state.order.includes(item.id)) { await OBR.notification.show("Already in initiative", "INFO"); return; }
-  await saveInitiative(addCombatant(state, item.id));
+  await addManyToInitiative([item]);
 }
 export async function advanceInitiative(endingTokenId?: string) {
   const [state, active, items] = await Promise.all([
@@ -100,14 +107,29 @@ export async function openInitiative() {
 export { INITIATIVE_MEMBER_KEY } from "./initiative-model";
 
 export async function addManyToInitiative(items: Item[]) {
-  await requireGM();
+  const characters = items.filter(item => item.layer === "CHARACTER");
+  if (!characters.length) {
+    await OBR.notification.show("No Character tokens selected", "INFO");
+    return;
+  }
   const state = await readInitiativeState();
   let next = state;
-  for (const item of items) next = addCombatant(next, item.id);
-  if (next === state) return;
+  let addedCount = 0;
+  for (const item of characters) {
+    const updated = addCombatant(next, item.id);
+    if (updated !== next) {
+      next = updated;
+      addedCount++;
+    }
+  }
+  if (!addedCount) {
+    await OBR.notification.show("Selected Character tokens are already in initiative", "INFO");
+    return;
+  }
   // A batch is one shared update.
-  await saveInitiative({ ...next, revision: state.revision + 1 });
-  await syncInitiativeFlags();
+  await saveSharedInitiative({ ...next, revision: state.revision + 1 });
+  if (await OBR.player.getRole() === "GM") await syncInitiativeFlags();
+  await OBR.notification.show(`Added ${addedCount} token${addedCount === 1 ? "" : "s"} to Initiative`, "SUCCESS");
 }
 
 let initiativeSync = Promise.resolve();

@@ -27,7 +27,7 @@ import {
   PLAYER_HEIGHT_DATA_KEY
 } from "./constants";
 import { getSharedCombatStatsMap } from "./combat-runtime";
-import { isHPData, mergeLegacyCombatStats, type CombatStats } from "./combat-stats";
+import { mergeLegacyCombatStats, type CombatStats } from "./combat-stats";
 
 const PREFIX = "duck-and-dungeon-stat-bubble-";
 const LEGACY_PREFIXES: string[] = [];
@@ -219,9 +219,19 @@ async function renderHpBars(sceneItemsSnapshot?: Item[]): Promise<void> {
         .filter(([, stats]) => !!stats.hp)
         .map(([id, stats]) => [id, stats.hp])
     );
-  } else if (metadata[PLAYER_HP_BAR_VISIBILITY_KEY] === true) {
-    const rawMap = metadata[PLAYER_HP_BAR_DATA_KEY];
-    playerHpValues = rawMap && typeof rawMap === "object" ? rawMap as Record<string, unknown> : {};
+  } else {
+    const sharedStats = await getSharedCombatStatsMap(metadata);
+    const merged = mergeLegacyCombatStats(
+      sharedStats,
+      metadata[PLAYER_HP_BAR_DATA_KEY],
+      metadata[PLAYER_AC_DATA_KEY],
+      metadata[PLAYER_HEIGHT_DATA_KEY]
+    );
+    playerHpValues = Object.fromEntries(
+      Object.entries(merged)
+        .filter(([, stats]) => !!stats.hp)
+        .map(([id, stats]) => [id, stats.hp])
+    );
   }
 
   const validAcValues = new Map<string, number>(
@@ -342,11 +352,8 @@ async function renderHpBars(sceneItemsSnapshot?: Item[]): Promise<void> {
 
     const exactStats = role === "GM" ? gmStats[tokenId] : undefined;
     const playerHp = validPlayerHpValues.get(tokenId);
-    const publishedValue = metadata[PLAYER_HP_BAR_VISIBILITY_KEY] === true
-      ? (metadata[PLAYER_HP_BAR_DATA_KEY] as Record<string, unknown> | undefined)?.[tokenId]
-      : undefined;
-    const publishedHp = isHPData(publishedValue) ? publishedValue : undefined;
-    const hp = publishedHp ?? (role === "GM" ? exactStats?.hp ?? playerHp : playerHp);
+    const tokenShowHpBar = role === "GM" || token.metadata?.[PLAYER_HP_BAR_VISIBILITY_KEY] !== false;
+    const hp = tokenShowHpBar ? (role === "GM" ? exactStats?.hp ?? playerHp : playerHp) : undefined;
     const hasHp = !!hp;
     const acValue = role === "GM" ? exactStats?.ac ?? validAcValues.get(tokenId) : validAcValues.get(tokenId);
     const hasAc = acValue !== null && acValue !== undefined;
@@ -410,7 +417,7 @@ async function renderHpBars(sceneItemsSnapshot?: Item[]): Promise<void> {
         ));
       }
 
-      const showHpNumbers = role === "GM" || metadata[PLAYER_HP_NUMBERS_VISIBILITY_KEY] !== false;
+      const showHpNumbers = role === "GM" || token.metadata?.[PLAYER_HP_NUMBERS_VISIBILITY_KEY] !== false;
       if (showHpNumbers) {
         const hpText = `${hp.current} / ${hp.maximum}`;
         const hpFontSize = Math.min(barHeight * 0.62, barWidth / (hpText.length * 0.56 + 0.6));

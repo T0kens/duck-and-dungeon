@@ -8,7 +8,7 @@ const assetUrl = (path: string) => new URL(path, window.location.href).toString(
 // Owlbear can retain a context-menu page after its menu registration is
 // refreshed. A versioned URL forces the updated production dropdown to load.
 const combatStatsUrl = new URL(assetUrl("combat-stats.html"));
-combatStatsUrl.searchParams.set("v", "0.1.0-stats2");
+combatStatsUrl.searchParams.set("v", "0.1.0-stats3");
 
 async function createContextMenu(
   menu: Parameters<typeof OBR.contextMenu.create>[0]
@@ -47,8 +47,8 @@ export async function registerContextMenu(): Promise<void> {
   await createContextMenu({
     id: `${CONTEXT_MENU_ID}/add-initiative`,
     icons: [{ icon: assetUrl("icons/your-turn.svg"), label: "Add to Initiative", filter: {
-      min: 1, roles: ["GM"], permissions: ["UPDATE"],
-      some: [{ key: ["metadata", INITIATIVE_MEMBER_KEY], value: true, operator: "!=" }]
+      min: 1, permissions: ["UPDATE"],
+      some: [{ key: "layer", value: "CHARACTER" }]
     } }],
     async onClick(context) {
       try { await addManyToInitiative(context.items); }

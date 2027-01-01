@@ -2,15 +2,15 @@ import OBR from "@owlbear-rodeo/sdk";
 import { applyHpAdjustment, getBrowserLocalStorage, readCombatStats, type CombatStats } from "./combat-stats";
 import {
   getCombatStatsScope,
-  getPlayerHpBarSetting,
-  getPlayerHpNumbersSetting,
-  setPlayerHpNumbersSetting,
+  getTokenHpBarSetting,
+  getTokenHpNumbersSetting,
+  setTokenHpBarSetting,
+  setTokenHpNumbersSetting,
   getPlayerCombatStatsEditSetting,
   setPlayerCombatStatsEditSetting,
   getSharedCombatStatsMap,
   migrateGmLocalCombatStatsToShared,
-  saveSharedCombatStats,
-  setPlayerHpBarSetting
+  saveSharedCombatStats
 } from "./combat-runtime";
 import { resolveDeathSave, type DeathSaves } from "./death-saves";
 import "./combat-manager.css";
@@ -138,19 +138,21 @@ async function init() {
         if (saved) await saveSharedCombatStats(token.id, saved);
       }
       populate(saved);
-      const visibility = await getPlayerHpBarSetting();
       if (isGm) {
         canEdit = true;
-        showHpBar.checked = visibility ?? true;
-        if (visibility === null) await setPlayerHpBarSetting(true);
-        showHpNumbers.checked = await getPlayerHpNumbersSetting();
+        const [barVisible, numbersVisible, permission] = await Promise.all([
+          getTokenHpBarSetting(token.id),
+          getTokenHpNumbersSetting(token.id),
+          getPlayerCombatStatsEditSetting()
+        ]);
+        showHpBar.checked = barVisible;
+        showHpNumbers.checked = numbersVisible;
         showHpNumbers.addEventListener("change", async () => {
           showHpNumbers.disabled = true;
-          try { await setPlayerHpNumbersSetting(showHpNumbers.checked); setStatus(showHpNumbers.checked ? "Players see HP numbers" : "HP numbers hidden from players"); }
+          try { await setTokenHpNumbersSetting(token.id, showHpNumbers.checked); setStatus(showHpNumbers.checked ? "Players see HP numbers" : "HP numbers hidden for this token"); }
           catch (error) { showHpNumbers.checked = !showHpNumbers.checked; setStatus(error instanceof Error ? error.message : "Could not save visibility", true); }
           finally { showHpNumbers.disabled = false; }
         });
-        const permission = await getPlayerCombatStatsEditSetting();
         allowPlayerEdit.checked = permission;
         allowPlayerEdit.addEventListener("change", async () => {
           allowPlayerEdit.disabled = true;
@@ -207,8 +209,9 @@ async function init() {
     [current, maximum, temporary, ac, height].forEach(input => { input.addEventListener("input", scheduleSave); input.addEventListener("change", () => void saveStats()); });
     height.addEventListener("change", () => { if (numberOrNull(height) === 0) height.value = ""; });
     showHpBar.addEventListener("change", async () => {
+      if (!tokenId) return;
       showHpBar.disabled = true;
-      try { await setPlayerHpBarSetting(showHpBar.checked); setStatus(showHpBar.checked ? "Players see HP bar" : "HP bar hidden from players"); }
+      try { await setTokenHpBarSetting(tokenId, showHpBar.checked); setStatus(showHpBar.checked ? "Players see HP bar" : "HP bar hidden for this token"); }
       catch (error) { showHpBar.checked = !showHpBar.checked; setStatus(error instanceof Error ? error.message : "Could not save visibility", true); }
       finally { showHpBar.disabled = false; }
     });

@@ -1,7 +1,7 @@
 import OBR, { isImage } from "@owlbear-rodeo/sdk";
 import type { Item } from "@owlbear-rodeo/sdk";
-import { INITIATIVE_KEY, readInitiative, setValue, setRound, removeCombatant, moveCombatant, sortInitiative } from "./initiative-model";
-import { readInitiativeState, saveInitiative, advanceInitiative, focusInitiativeItem, reorderInitiative, previousInitiative, setInitiativeTurn, setTurnCardEnabled, endCombat } from "./initiative-service";
+import { INITIATIVE_KEY, readInitiative, setRound, removeCombatant, moveCombatant, sortInitiative } from "./initiative-model";
+import { readInitiativeState, saveInitiative, setInitiativeValue, advanceInitiative, focusInitiativeItem, reorderInitiative, previousInitiative, setInitiativeTurn, setTurnCardEnabled, endCombat } from "./initiative-service";
 import { TURN_METADATA_KEY, isActiveTurn, isTurnCardEnabled } from "./constants";
 import { getTokenDisplayName } from "./token-name";
 import "./initiative.css";
@@ -196,14 +196,20 @@ function render() {
     }
     row.append(button(getTokenDisplayName(item), "Focus token", () => void focusInitiativeItem(id).catch(error)));
     const input = document.createElement("input");
-    input.type = "number"; input.step = "any"; input.value = String(state.values[id] ?? 0);
-    input.disabled = !gm; input.setAttribute("aria-label", "Initiative");
+    input.type = "number"; input.step = "any"; input.inputMode = "decimal";
+    input.value = String(state.values[id] ?? 0);
+    input.disabled = false; input.setAttribute("aria-label", "Initiative");
     input.addEventListener("focus", () => { editing = true; input.select(); });
     input.addEventListener("blur", () => {
       editing = false;
       const value = input.valueAsNumber;
-      if (Number.isFinite(value) && value !== state.values[id]) void change(s => setValue(s, id, value));
-      else input.value = String(state.values[id] ?? 0);
+      if (Number.isFinite(value) && value !== state.values[id]) {
+        if (busy) return;
+        busy = true;
+        void setInitiativeValue(id, value).then(() => { status.textContent = ""; }).catch(error).finally(() => { busy = false; });
+      } else {
+        input.value = String(state.values[id] ?? 0);
+      }
     });
     input.addEventListener("keydown", e => { if (e.key === "Enter") input.blur(); });
     row.append(input);

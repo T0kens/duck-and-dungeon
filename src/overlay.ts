@@ -202,12 +202,14 @@ let statsRefreshVersion = 0;
 async function renderCombatStats(tokenId: string) {
   const version = ++statsRefreshVersion;
   try {
-    const [role, metadata] = await Promise.all([
+    const [role, metadata, tokenItems] = await Promise.all([
       OBR.player.getRole(),
-      OBR.scene.getMetadata()
+      OBR.scene.getMetadata(),
+      OBR.scene.items.getItems([tokenId])
     ]);
     if (version !== statsRefreshVersion || tokenId !== currentTokenId) return;
 
+    const tokenMeta = tokenItems[0]?.metadata;
     clearCombatStats();
     const shared = metadata[PLAYER_COMBAT_STATS_DATA_KEY] as Record<string, unknown> | undefined;
     const sharedStats = shared?.[tokenId];
@@ -220,7 +222,8 @@ async function renderCombatStats(tokenId: string) {
     if (typeof displayHeight === "number" && Number.isFinite(displayHeight) && displayHeight !== 0) {
       addBadge(`${displayHeight}′`, "height-badge");
     }
-    const visibleToPlayers = metadata[PLAYER_HP_BAR_VISIBILITY_KEY] === true;
+    const tokenShowHpBar = tokenMeta?.[PLAYER_HP_BAR_VISIBILITY_KEY] !== false;
+    const tokenShowHpNumbers = tokenMeta?.[PLAYER_HP_NUMBERS_VISIBILITY_KEY] !== false;
     if (role === "GM") {
       // GM cards must also work when the scene was opened in another browser
       // or the local storage scope has not been initialized yet.
@@ -256,10 +259,10 @@ async function renderCombatStats(tokenId: string) {
     const acMap = metadata[PLAYER_AC_DATA_KEY] as Record<string, unknown> | undefined;
     const ac = acMap?.[tokenId] ?? stats?.ac;
     if (typeof ac === "number" && Number.isFinite(ac) && ac >= 0) addBadge(`⛨ ${ac}`, "ac-badge");
-    if (!visibleToPlayers) return;
+    if (!tokenShowHpBar) return;
     const raw = metadata[PLAYER_HP_BAR_DATA_KEY];
     const map = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
-    const hp = (map[tokenId] ?? stats?.hp) as { current?: unknown; maximum?: unknown; temporary?: unknown } | undefined;
+    const hp = (stats?.hp ?? map[tokenId]) as { current?: unknown; maximum?: unknown; temporary?: unknown } | undefined;
     if (typeof hp?.temporary === "number" && Number.isFinite(hp.temporary) && hp.temporary > 0) addBadge(`+${hp.temporary}`, "temp-badge");
     if (!hp || typeof hp.current !== "number" || !Number.isFinite(hp.current) ||
         typeof hp.maximum !== "number" || !Number.isFinite(hp.maximum) || hp.maximum <= 0) return;
@@ -267,9 +270,8 @@ async function renderCombatStats(tokenId: string) {
       const shared = metadata[PLAYER_COMBAT_STATS_DATA_KEY] as Record<string, { deathSaves?: DeathSaves }> | undefined;
       addDeathBadge(shared?.[tokenId]?.deathSaves);
     }
-    const showHpNumbers = metadata[PLAYER_HP_NUMBERS_VISIBILITY_KEY] !== false;
     const percent = Math.max(0, Math.min(100, hp.current / hp.maximum * 100));
-    hpValue.textContent = showHpNumbers ? `${hp.current} / ${hp.maximum}` : "";
+    hpValue.textContent = tokenShowHpNumbers ? `${hp.current} / ${hp.maximum}` : "";
     hpFill.style.width = percent + "%";
     hpPanel.classList.remove("is-hidden");
   } catch (error) {
