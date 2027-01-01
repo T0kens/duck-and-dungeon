@@ -93,11 +93,11 @@ function layoutConditions() {
     return chip;
   });
   conditions.append(...chips);
-  if (!conditions.clientWidth) return;
+  const containerRight = conditions.getBoundingClientRect().right;
+  if (!conditions.clientWidth || containerRight <= 0) return;
 
-  const rowCount = () => new Set(Array.from(conditions.children, child =>
-    (child as HTMLElement).offsetTop)).size;
-  if (rowCount() <= 1) return;
+  const fits = (el: HTMLElement) => el.getBoundingClientRect().right <= containerRight + 0.5;
+  if (fits(chips[chips.length - 1])) return;
 
   const more = document.createElement("span");
   more.className = "turn-condition turn-condition-more";
@@ -112,7 +112,7 @@ function layoutConditions() {
   while (visible > 0) {
     chips[--visible].remove();
     updateCount();
-    if (rowCount() <= 1) break;
+    if (fits(more)) break;
   }
 }
 

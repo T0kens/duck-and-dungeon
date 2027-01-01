@@ -262,7 +262,8 @@ body {
 .turn-conditions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
   gap: 5px;
   padding-top: 7px;
   border-top: 1px solid rgba(114, 152, 184, 0.25);
@@ -274,6 +275,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 20px;
   max-width: 100%;
   padding: 2px 8px;
   border: 1px solid color-mix(in srgb, var(--condition-color) 65%, transparent);
