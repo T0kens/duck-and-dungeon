@@ -6,7 +6,7 @@
   "action": {
     "title": "Duck&Dungeon",
     "icon": "https://t0kens.github.io/duck-and-dungeon/icons/duck-and-dungeon.svg?v=2",
-    "popover": "https://t0kens.github.io/duck-and-dungeon/initiative.html?v=0.1.0",
+    "popover": "https://t0kens.github.io/duck-and-dungeon/initiative.html?v=0.1.0-init2",
     "width": 340,
     "height": 150
   }
