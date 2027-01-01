@@ -25,6 +25,7 @@ let confirming: string | null = null;
 let dragged: string | null = null;
 let busy = false;
 let editing = false;
+let editingId: string | null = null;
 let selectedIds = new Set<string>();
 let pendingReveal: string | null = null;
 let deferredRender = false;
@@ -199,16 +200,21 @@ function render() {
     input.type = "number"; input.step = "any"; input.inputMode = "decimal";
     input.value = String(state.values[id] ?? 0);
     input.disabled = false; input.setAttribute("aria-label", "Initiative");
-    input.addEventListener("focus", () => { editing = true; input.select(); });
+    input.addEventListener("focus", () => { editing = true; editingId = id; input.select(); });
     input.addEventListener("blur", () => {
       editing = false;
+      editingId = null;
       const value = input.valueAsNumber;
       if (Number.isFinite(value) && value !== state.values[id]) {
-        if (busy) return;
+        if (busy) { if (deferredRender) render(); return; }
         busy = true;
-        void setInitiativeValue(id, value).then(() => { status.textContent = ""; }).catch(error).finally(() => { busy = false; });
+        void setInitiativeValue(id, value)
+          .then(() => { status.textContent = ""; })
+          .catch(error)
+          .finally(() => { busy = false; if (deferredRender) render(); });
       } else {
         input.value = String(state.values[id] ?? 0);
+        if (deferredRender) render();
       }
     });
     input.addEventListener("keydown", e => { if (e.key === "Enter") input.blur(); });
@@ -343,17 +349,32 @@ OBR.onReady(async () => {
     cardSetting.disabled = !gm;
     state = readInitiative(m[INITIATIVE_KEY]);
     const turn = m[TURN_METADATA_KEY]; active = isActiveTurn(turn) ? turn.tokenId : null;
-    if (dragged) deferredRender = true;
-    else if (!editing) render();
+    if (editing && editingId && !state.order.includes(editingId)) {
+      editing = false;
+      editingId = null;
+    }
+    if (dragged || editing) deferredRender = true;
+    else render();
   };
   OBR.scene.onMetadataChange(metadata);
   OBR.scene.items.onChange(list => {
     items = new Map(list.map(i => [i.id, i]));
-    if (dragged) deferredRender = true;
-    else if (!editing) render();
+    if (editing && editingId && !items.has(editingId)) {
+      editing = false;
+      editingId = null;
+    }
+    if (dragged || editing) deferredRender = true;
+    else render();
   });
-  const [m, initial] = await Promise.all([OBR.scene.getMetadata(), OBR.scene.items.getItems()]);
-  items = new Map(initial.map(i => [i.id, i])); metadata(m);
+  const refreshScene = async () => {
+    const [m, initial] = await Promise.all([OBR.scene.getMetadata(), OBR.scene.items.getItems()]);
+    items = new Map(initial.map(i => [i.id, i]));
+    metadata(m);
+  };
+  await refreshScene();
+  OBR.scene.onReadyChange(ready => {
+    if (ready) void refreshScene().catch(console.warn);
+  });
   document.addEventListener("click", e => {
     if (confirming && !(e.target as HTMLElement).closest(".row, aside")) { confirming = null; render(); }
   });
