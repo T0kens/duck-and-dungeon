@@ -6,8 +6,8 @@ import {
   getTokenHpNumbersSetting,
   setTokenHpBarSetting,
   setTokenHpNumbersSetting,
-  getPlayerCombatStatsEditSetting,
-  setPlayerCombatStatsEditSetting,
+  getTokenPlayerEditSetting,
+  setTokenPlayerEditSetting,
   getSharedCombatStatsMap,
   migrateGmLocalCombatStatsToShared,
   saveSharedCombatStats
@@ -74,7 +74,7 @@ function populate(stats: CombatStats | undefined) {
 }
 async function saveStats() {
   if (!tokenId) return;
-  if (!isGm && !(await getPlayerCombatStatsEditSetting())) { setStatus("Editing disabled by GM", true); return; }
+  if (!isGm && !(await getTokenPlayerEditSetting(tokenId))) { setStatus("Editing disabled by GM", true); return; }
   const hpCurrent = numberOrNull(current);
   const hpMaximum = numberOrNull(maximum);
   const hpTemporary = numberOrNull(temporary) ?? 0;
@@ -143,7 +143,7 @@ async function init() {
         const [barVisible, numbersVisible, permission] = await Promise.all([
           getTokenHpBarSetting(token.id),
           getTokenHpNumbersSetting(token.id),
-          getPlayerCombatStatsEditSetting()
+          getTokenPlayerEditSetting(token.id)
         ]);
         showHpBar.checked = barVisible;
         showHpNumbers.checked = numbersVisible;
@@ -156,7 +156,7 @@ async function init() {
         allowPlayerEdit.checked = permission;
         allowPlayerEdit.addEventListener("change", async () => {
           allowPlayerEdit.disabled = true;
-          try { await setPlayerCombatStatsEditSetting(allowPlayerEdit.checked); setStatus(allowPlayerEdit.checked ? "Player editing enabled" : "Player editing disabled"); }
+          try { await setTokenPlayerEditSetting(token.id, allowPlayerEdit.checked); setStatus(allowPlayerEdit.checked ? "Players can edit this token" : "Player editing locked for this token"); }
           catch (error) { allowPlayerEdit.checked = !allowPlayerEdit.checked; setStatus(error instanceof Error ? error.message : "Could not update permission", true); }
           finally { allowPlayerEdit.disabled = false; }
         });
@@ -164,11 +164,13 @@ async function init() {
         showHpBar.closest("label")?.setAttribute("hidden", "true");
         showHpNumbers.closest("label")?.setAttribute("hidden", "true");
         allowPlayerEdit.closest("label")?.setAttribute("hidden", "true");
-        const allowed = await getPlayerCombatStatsEditSetting();
+        const allowed = await getTokenPlayerEditSetting(token.id);
         canEdit = allowed;
-        if (!allowed) { setStatus("Editing disabled by GM"); document.querySelectorAll("#hp-current,#hp-maximum,#hp-temporary,#ac,#height,#hp-adjustment,#apply-adjustment").forEach(node => (node as HTMLInputElement).disabled = true); }
+        if (!allowed) {
+          document.querySelectorAll("#hp-current,#hp-maximum,#hp-temporary,#ac,#height,#hp-adjustment,#apply-adjustment,#roll-death-save,#death-successes,#death-failures").forEach(node => (node as HTMLInputElement).disabled = true);
+        }
       }
-      setStatus(isGm ? "GM · Auto-save" : "Player editing");
+      setStatus(isGm ? "GM · Auto-save" : canEdit ? "Player editing" : "Editing disabled by GM");
     } catch (error) { setStatus(error instanceof Error ? error.message : "Could not load stats", true); return; }
 
     updateDeathPanel();

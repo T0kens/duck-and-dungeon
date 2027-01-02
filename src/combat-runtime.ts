@@ -79,6 +79,22 @@ export async function getPlayerHpBarSetting(): Promise<boolean | null> {
   return typeof value === "boolean" ? value : null;
 }
 
+export async function getTokenPlayerEditSetting(tokenId: string): Promise<boolean> {
+  const [token] = await OBR.scene.items.getItems([tokenId]);
+  const value = token?.metadata?.[PLAYER_COMBAT_STATS_EDIT_KEY];
+  return typeof value === "boolean" ? value : true;
+}
+
+export async function setTokenPlayerEditSetting(tokenId: string, allow: boolean): Promise<void> {
+  if (await OBR.player.getRole() !== "GM") throw new Error("Only the GM can change player edit permission.");
+  await OBR.scene.items.updateItems([tokenId], drafts => {
+    for (const draft of drafts) {
+      draft.metadata ??= {};
+      draft.metadata[PLAYER_COMBAT_STATS_EDIT_KEY] = allow;
+    }
+  });
+}
+
 export async function getPlayerCombatStatsEditSetting(): Promise<boolean> {
   const metadata = await OBR.scene.getMetadata();
   const value = metadata[PLAYER_COMBAT_STATS_EDIT_KEY];
