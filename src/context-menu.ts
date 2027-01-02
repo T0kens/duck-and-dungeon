@@ -48,7 +48,7 @@ export async function registerContextMenu(): Promise<void> {
     id: `${CONTEXT_MENU_ID}/add-initiative`,
     icons: [
       {
-        icon: assetUrl("icons/your-turn.svg"),
+        icon: assetUrl("icons/duck-and-dungeon.svg?v=2"),
         label: "Add to Initiative",
         filter: {
           min: 1, max: 1, permissions: ["UPDATE"],
@@ -59,7 +59,7 @@ export async function registerContextMenu(): Promise<void> {
         }
       },
       {
-        icon: assetUrl("icons/your-turn.svg"),
+        icon: assetUrl("icons/duck-and-dungeon.svg?v=2"),
         label: "Add to Initiative",
         filter: {
           min: 2, permissions: ["UPDATE"],
@@ -87,7 +87,7 @@ export async function registerContextMenu(): Promise<void> {
     id: CONTEXT_MENU_ID,
     icons: [
       {
-        icon: assetUrl("icons/your-turn.svg"),
+        icon: assetUrl("icons/duck-and-dungeon.svg?v=2"),
         label: "Your Turn",
         filter: {
           min: 1, max: 1, permissions: ["UPDATE"],
